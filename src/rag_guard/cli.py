@@ -46,7 +46,7 @@ def main(argv: list[str] | None = None) -> int:
 
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
-            routes = {"/": (dashboard, "text/html; charset=utf-8"), "/app.js": (script, "text/javascript; charset=utf-8"), "/style.css": (style, "text/css; charset=utf-8"), "/report.json": (report, "application/json; charset=utf-8")}
+            routes = {"/": (dashboard, "text/html; charset=utf-8"), "/app.js": (script, "text/javascript; charset=utf-8"), "/style.css": (style, "text/css; charset=utf-8"), "/favicon.svg": (ROOT / "web" / "favicon.svg", "image/svg+xml"), "/report.json": (report, "application/json; charset=utf-8")}
             if self.path not in routes:
                 self.send_error(404)
                 return
