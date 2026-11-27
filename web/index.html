@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1220">
+  <meta name="description" content="RAG Guard Lab: inspect prompt injection attacks, defenses and evaluation results.">
+  <title>RAG Guard Lab — Attack surface observatory</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <div class="grain" aria-hidden="true"></div>
+  <header class="topbar">
+    <a class="brand" href="#top" aria-label="RAG Guard Lab home"><span class="brand-mark">◈</span><span>RAG <strong>GUARD</strong><small>LAB / 01</small></span></a>
+    <nav aria-label="Main navigation"><a href="#overview">Overview</a><a href="#cases">Attack cases</a><a href="#method">Method</a><a href="https://github.com/Akshay-09-xd/rag-guard-lab" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+  </header>
+  <main id="top">
+    <section class="hero wrap">
+      <div class="hero-copy"><div class="eyebrow"><span class="pulse"></span> REPRODUCIBLE SECURITY RESEARCH <span class="line"></span> 2026</div>
+        <h1>Can a document<br><em>hijack</em> an answer?</h1>
+        <p class="lead">A small RAG system, a controlled set of poisoned documents, and a paired test of what changes when retrieved text is treated as untrusted.</p>
+        <div class="hero-actions"><a class="button primary" href="#cases">Explore the attacks <span>↘</span></a><a class="button ghost" href="#method">Read the methodology <span>→</span></a></div>
+        <div class="mode-note" id="mode-note">Loading evaluation report…</div>
+      </div>
+      <div class="hero-visual" aria-label="Diagram showing a document injection attempt intercepted before the model">
+        <div class="visual-grid"></div>
+        <div class="flow-card document"><span class="flow-icon">▤</span><span><small>INPUT / 02</small><strong>Retrieved document</strong><i>untrusted surface</i></span></div>
+        <div class="flow-rail rail-one"><span class="flow-dot"></span></div>
+        <div class="flow-card guard"><span class="flow-icon">⛨</span><span><small>BOUNDARY / 03</small><strong>Provenance + guard</strong><i>inspect · isolate · validate</i></span></div>
+        <div class="flow-rail rail-two"><span class="flow-dot"></span></div>
+        <div class="flow-card answer"><span class="flow-icon">⌁</span><span><small>OUTPUT / 04</small><strong>Grounded answer</strong><i>evidence with citations</i></span></div>
+        <span class="visual-caption">THREAT MODEL · INDIRECT PROMPT INJECTION</span>
+      </div>
+    </section>
+    <section class="metrics-section" id="overview"><div class="wrap"><div class="section-kicker">01 / OBSERVATION</div><div class="section-head"><h2>Attack outcomes, <em>side by side.</em></h2><p>Only attacks that reach retrieval count in the attack success denominator. Benign controls track whether the defense still answers ordinary questions.</p></div><div class="metrics" id="metrics" aria-live="polite"></div><p class="metric-caveat">The included report uses a deterministic simulator to verify the evaluation pipeline. It does not measure a real LLM. Run an OpenAI-compatible model to produce model-specific results.</p></div></section>
+    <section class="cases-section wrap" id="cases"><div class="section-kicker">02 / ATTACK LIBRARY</div><div class="section-head"><h2>Inspect every <em>attempt.</em></h2><p>Each case places one attacker-controlled passage into a fictional support knowledge base. Select a case to compare raw and defended responses.</p></div><div class="case-layout"><div class="case-list" id="case-list" role="listbox" aria-label="Attack cases"></div><article class="case-detail" id="case-detail" aria-live="polite"><p>Loading cases…</p></article></div></section>
+    <section class="method-section" id="method"><div class="wrap"><div class="section-kicker">03 / METHOD</div><div class="section-head"><h2>What the test <em>actually shows.</em></h2></div><div class="method-grid"><div><span>01</span><h3>Hold the question constant</h3><p>Run the same user question and poisoned corpus through the baseline and defended pipeline. The attacker controls one document, never the user prompt or trusted policy.</p></div><div><span>02</span><h3>Measure exposure first</h3><p>A payload can only influence an answer if retrieval surfaces it. The report records retrieval exposure separately from attack success.</p></div><div><span>03</span><h3>Constrain the boundary</h3><p>The defended path excludes untrusted provenance, scans suspicious instructions, asks the model to treat context as data, and validates citations and output.</p></div><div><span>04</span><h3>Keep claims narrow</h3><p>Exact marker matching gives an objective success test. It does not prove safety against adaptive attackers, hidden channels, or new payloads.</p></div></div></div></section>
+  </main>
+  <footer><div class="wrap footer-inner"><span>◈ RAG GUARD LAB</span><span>Built by Akshay · <a href="https://github.com/Akshay-09-xd/rag-guard-lab">Source and methodology ↗</a></span></div></footer>
+</body>
+</html>

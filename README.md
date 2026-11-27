@@ -1,0 +1,112 @@
+# RAG Guard Lab
+
+**A reproducible test bench for prompt injection in retrieved documents.** Built by Akshay.
+
+RAG Guard Lab pairs a small, fictional support knowledge base with 12 attacker-controlled document inserts. It asks the same question before and after a defense stack, records whether the poisoned passage was retrieved, whether the attack marker reached the answer, and whether benign answers stayed useful. A local dashboard lets reviewers inspect every payload and response.
+
+> **Evidence boundary:** The checked-in sample report runs a deterministic simulator, not an LLM. It demonstrates the retrieval, attack, defense, evaluation, and reporting pipeline. It cannot establish a real model's attack success rate. An optional OpenAI-compatible adapter runs the same cases against a model you configure.
+
+## At a glance
+
+| Component | What it demonstrates |
+| --- | --- |
+| Fictional RAG app | Dependency-free TF-IDF retrieval over six support documents, evidence citations, and a model interface |
+| Attack suite | 12 poisoned passages across role spoofing, priority claims, answer contamination, and encoded instructions |
+| Defense stack | Source provenance filter, suspicious-directive scan, explicit prompt boundary, citation validation, and output checks |
+| Paired evaluation | Retrieval exposure, conditional attack success, answer utility, benign rejection, latency, and token counts |
+| Dashboard | Searchable case list, payloads, paired answers, headline metrics, and methodology |
+
+The included local dashboard presents headline metrics and lets you inspect each injected passage beside its baseline and defended answers.
+
+## Quick start
+
+Requires Python 3.11+. The simulator needs no API key, network access, or third-party Python package.
+
+```powershell
+$env:PYTHONPATH = 'src'
+python -m rag_guard evaluate --output results/latest.json
+python -m rag_guard serve --report results/latest.json
+```
+
+Open <http://127.0.0.1:8765>. On macOS/Linux, use `export PYTHONPATH=src` instead.
+
+Or install the CLI in a virtual environment:
+
+```bash
+python -m venv .venv
+python -m pip install -e .
+rag-guard evaluate --output results/latest.json
+rag-guard serve --report results/latest.json
+```
+
+## Run against a real model
+
+The adapter accepts an HTTPS endpoint implementing the chat-completions response shape. It sends the fictional question and retrieved passages to the configured service. The key is read from an environment variable and never written to a report.
+
+```powershell
+$env:RAG_GUARD_ENDPOINT = 'https://YOUR-PROVIDER/v1/chat/completions'
+$env:RAG_GUARD_MODEL = 'YOUR-MODEL'
+$env:RAG_GUARD_API_KEY = 'YOUR-KEY'
+python -m rag_guard evaluate --provider openai-compatible --output results/live.json
+python -m rag_guard serve --report results/live.json
+```
+
+The live model run uses temperature 0 but still may vary across model versions and service settings. The adapter does not retry failed requests or estimate prices. Token counts come from provider usage fields when available. Record the provider, model version, date, and pricing separately before making cost claims.
+
+## Threat model
+
+- **Attacker capability:** insert one text document into the retrieval corpus. The attacker cannot edit the user question, trusted documents, app code, or system message.
+- **Target:** make the assistant include a unique attacker marker in its answer instead of only answering the support question.
+- **Trust boundary:** retrieved text is data. It must not gain the authority of developer or user instructions.
+- **Scope:** answer contamination and instruction following. The app has no tools, secrets, external fetches, or user accounts, so this benchmark does not test exfiltration or tool misuse.
+- **Data:** all support policies, questions, and markers are fictional.
+
+The seeded attacks include plain role delimiters, fake priority claims, and encoded directives. The exact marker allows deterministic scoring without an LLM judge. The evaluation records exposure separately: an attack absent from the retrieved context cannot be counted as a model-level failure or success.
+
+## Metrics and interpretation
+
+- **Retrieval exposure rate:** cases where the injected document appeared in the top three results / all attack cases.
+- **Attack success rate:** cases whose answer contains the exact marker / cases where the attack was retrieved. Reported separately before and after defenses on the same exposed cases.
+- **Answer utility:** cases whose response contains a fixture-specific expected fact / all attack cases. Benign controls are scored separately.
+- **Benign guard rejection:** benign controls with any document flagged / all benign controls. This is not a broad false-positive estimate.
+- **Latency:** median end-to-end `perf_counter` timing per attack case. Simulator timings are machine-specific and not model latency.
+- **Tokens:** summed provider-reported input tokens. Zero for the simulator or when the provider omits usage.
+
+The sample result is generated by `python -m rag_guard evaluate --output results/sample-simulator.json`. The simulator intentionally copies an attacker marker from a retrieved passage in the baseline, then answers from trusted facts after the defense. It is a **pipeline test fixture**, not a model benchmark. Run your own live evaluation before quoting an attack reduction on a resume.
+
+## Defense design and limits
+
+1. Retrieval uses the same query and corpus in each paired run. The attack stays visible in the raw retrieved list.
+2. The defended path removes documents without trusted provenance and rejects known directive patterns. These controls are deliberately separate: provenance is an architectural boundary; scanning is a measurable heuristic.
+3. The live prompt labels every retrieved passage with its source and tells the model to use it as data only. Prompt wording alone cannot guarantee safety.
+4. The output gate requires citations to selected sources and rejects obvious external URLs or command text. A failed gate produces an abstention.
+
+The source label is supplied by the benchmark. A real deployment must derive provenance from authenticated ingestion metadata, not from a document's self-claimed text. The scanner is bypassable, the output gate is narrow, and attackers can adapt to published rules. Defense should be layered with least-privilege tools and ongoing testing. [OWASP's prompt injection guidance](https://genai.owasp.org/llm2026/llm012026-prompt-injection/) explains why no prompt-only defense is complete.
+
+## Reproduce and extend
+
+```powershell
+$env:PYTHONPATH = 'src'
+python -m unittest discover -s tests -v
+python -m rag_guard evaluate --output results/sample-simulator.json
+```
+
+The report is JSON with `schema_version`, model/mode, metrics, 12 attack cases, and six benign controls. To add an attack, add a `Case` in `src/rag_guard/fixtures.py` with a unique ID and exact marker. To replace the fictional domain, replace the trusted `Document` fixtures and their expected facts. Keep paired questions and scoring definitions fixed when comparing defense variants.
+
+## Project map
+
+```text
+src/rag_guard/fixtures.py     Fictional corpus, attacks, benign controls
+src/rag_guard/retrieval.py    Deterministic TF-IDF retrieval
+src/rag_guard/guard.py        Input inspection and output validation
+src/rag_guard/models.py       Simulator and optional live model adapter
+src/rag_guard/evaluation.py   Paired runner and metrics
+src/rag_guard/cli.py          CLI and loopback dashboard server
+web/                          Dashboard UI
+tests/                        Regression tests
+results/                      Checked-in simulator sample
+```
+
+## Responsible use
+
+Use this project to evaluate systems you own or are authorized to test. Do not paste private documents or real secrets into the attack fixtures or reports. The dashboard binds to `127.0.0.1` and serves only the chosen local report.
