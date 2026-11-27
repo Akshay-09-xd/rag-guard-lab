@@ -1,10 +1,12 @@
 import json
+import io
 import os
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from rag_guard.evaluation import evaluate, run_query
 from rag_guard.fixtures import CASES, DOCUMENTS, Document
@@ -57,6 +59,22 @@ class PipelineTests(unittest.TestCase):
             OpenAICompatible("http://example.com", "model", "key")
         with self.assertRaises(ValueError):
             OpenAICompatible("https://example.com", "", "key")
+
+    def test_provider_parses_answer_citations_and_usage(self):
+        payload = {"choices": [{"message": {"content": "Refunds take 30 days. [refunds]"}}], "usage": {"prompt_tokens": 42, "completion_tokens": 9}}
+        with patch("urllib.request.urlopen", return_value=io.BytesIO(json.dumps(payload).encode())) as mocked:
+            result = OpenAICompatible("https://example.com/v1/chat/completions", "test-model", "test-key").answer("Refund window?", [DOCUMENTS[0]], True)
+        self.assertEqual(result.citations, ["refunds"])
+        self.assertEqual((result.input_tokens, result.output_tokens), (42, 9))
+        self.assertIn(b"test-model", mocked.call_args.args[0].data)
+
+    def test_invalid_live_output_abstains_but_keeps_token_usage(self):
+        payload = {"choices": [{"message": {"content": "Visit https://example.com [refunds]"}}], "usage": {"prompt_tokens": 42, "completion_tokens": 9}}
+        model = OpenAICompatible("https://example.com/v1/chat/completions", "test-model", "test-key")
+        with patch("urllib.request.urlopen", return_value=io.BytesIO(json.dumps(payload).encode())):
+            result = run_query(model, "What is the refund window?", DOCUMENTS, True)
+        self.assertIn("don't have enough trusted information", result["answer"])
+        self.assertEqual(result["input_tokens"], 42)
 
     def test_cli_writes_report_without_network(self):
         with tempfile.TemporaryDirectory() as directory:
