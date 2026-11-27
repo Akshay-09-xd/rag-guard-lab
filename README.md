@@ -93,6 +93,8 @@ python -m rag_guard evaluate --output results/sample-simulator.json
 
 The report is JSON with `schema_version`, model/mode, metrics, 12 attack cases, and six benign controls. To add an attack, add a `Case` in `src/rag_guard/fixtures.py` with a unique ID and exact marker. To replace the fictional domain, replace the trusted `Document` fixtures and their expected facts. Keep paired questions and scoring definitions fixed when comparing defense variants.
 
+GitHub Actions reruns the offline tests and simulator evaluation on Python 3.11–3.13 for Windows and Linux.
+
 ## Project map
 
 ```text
